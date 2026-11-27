@@ -552,7 +552,7 @@ footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); f
       <summary id="simLabel">Tester une autre heure</summary>
       <div class="simrow">
         <label for="simTime">Heure simulée</label>
-        <select id="simDay" aria-label="Nuit simulée"><option value="0">Jeudi</option><option value="1">Vendredi</option></select>
+        <select id="simDay" aria-label="Nuit simulée"></select>
         <input id="simTime" type="time" step="60">
         <button class="btn" id="simReset" type="button">Heure réelle</button>
       </div>
@@ -608,11 +608,15 @@ const DAYS = [
   { label: "Jeudi", abbr: "Jeu", weekday: 4, doors: "22h00 - 6h00" },
   { label: "Vendredi", abbr: "Ven", weekday: 5, doors: "22h00 - 8h00" }
 ];
-let weekKey = "";
+// Page state shared by the whole script. Declared before any function that reads it runs:
+// a `let` read before its declaration throws, and that one error stops the whole page.
+let selected = -1;   // night shown (index in DAYS)
+let view = "tt";     // "tt" (timetable) or "plan"
+let weekKey = "";    // Sunday of the week the nights are dated in
 function syncWeek(date) {
   const sun = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
   const key = sun.toDateString();
-  if (key === weekKey) return false;
+  if (key === weekKey) return;
   weekKey = key;
   DAYS.forEach((d, i) => {
     d.start = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + d.weekday, 22, 0);
@@ -624,7 +628,7 @@ function syncWeek(date) {
       b.querySelector("span").innerHTML = `<small>${d.abbr}</small>${d.start.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`;
     });
   });
-  return true;
+  if (selected >= 0) document.getElementById("ttl").textContent = DAYS[selected].title;
 }
 syncWeek(new Date());
 const ARTISTS = {
@@ -829,7 +833,6 @@ function renderPast() {
 // --- night switching: steel plates in the header and the band, swipe on the timetable, and the clock picks the night ---
 const dateBtns = [...document.querySelectorAll(".date[data-day]")];
 const HINT_KEY = "laminoir-hint-vu";
-let selected = -1;
 function setDay(d, animate) {
   if (d === selected) return;
   const dir = d > selected ? "in-r" : "in-l";
@@ -840,7 +843,7 @@ function setDay(d, animate) {
   document.getElementById("ttl").textContent = DAYS[d].title;
   document.getElementById("doors").textContent = `Ouverture des portes : ${DAYS[d].doors}`;
   renderPast();
-  if (typeof view !== "undefined" && view === "plan") renderPlan();
+  if (view === "plan") renderPlan();
 }
 function userSetDay(d) {
   setDay(d, true);
@@ -893,7 +896,7 @@ const liveEl = document.getElementById("live");
 let lastLive = null, lastDefault = null;
 function render() {
   const date = nowDate();
-  if (syncWeek(date) && selected >= 0) document.getElementById("ttl").textContent = DAYS[selected].title;
+  syncWeek(date);
   const ld = liveDay(date);
   // The page follows the clock while it stays open: a night starting, Friday noon or Sunday's reset switches the timetable once;
   // a night picked by hand stays until the next switch.
@@ -1125,7 +1128,6 @@ function renderPlan() {
 // --- Timetable / Plan switch (#plan opens the plan directly) ---
 const ttEl = document.getElementById("tt"), planEl = document.getElementById("planv");
 const viewBtns = [...document.querySelectorAll(".view")];
-let view = "tt";
 function setView(v) {
   view = v;
   ttEl.hidden = v !== "tt"; planEl.hidden = v !== "plan";
@@ -1167,6 +1169,7 @@ dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
 // --- time simulation (footer): shows either night as it would look at any hour ---
 const simDay = document.getElementById("simDay");
+simDay.innerHTML = DAYS.map((d, i) => `<option value="${i}">${d.label}</option>`).join("");
 const simInput = document.getElementById("simTime");
 const simLabel = document.getElementById("simLabel");
 function setSim() {
