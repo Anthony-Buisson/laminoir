@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LAMINOIR · Timetable</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="LAMINOIR, festival fictif de démonstration Easy Timetable : techno, hard techno et hardcore dans une friche industrielle, deux nuits.">
+<meta name="theme-color" content="#0a0706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Laminoir">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face { font-family: "Oswald"; src: url(fonts/oswald.woff2) format("woff2"); font-weight: 200 700; font-display: swap; }
+@font-face { font-family: "Big Shoulders"; src: url(fonts/bigshoulders.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* Fictional festival LAMINOIR: one night in a disused steelworks, three halls. Rust, black steel, molten glow. */
+:root {
+  --bg: #0a0706;
+  --ink: #f2e9e1;
+  --muted: #a8968a;
+  --c0: #9fb1c0; --c0-deep: #141b21;   /* Fonderie: cold steel, techno */
+  --c1: #e8702c; --c1-deep: #2e1308;   /* Haut-Fourneau: rust, hard techno */
+  --c2: #ec3b2c; --c2-deep: #320907;   /* Chaudière: red-hot, hardcore */
+  --hot: #ff8a1f;                      /* molten glow: live label, now line, focus */
+  --fav: #ffd84a;                      /* favourites: yellow star and border */
+  --fav-ink: #2a1c00;
+  --line: rgba(242, 233, 225, .2);
+  --font-ui: "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-x: "Big Shoulders", "Oswald", "Arial Narrow", sans-serif;
+  --q: 22px;            /* one grid row = 15 min */
+  color-scheme: dark;
+}
+html { background: var(--bg); overflow-x: clip; }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--font-ui); font-weight: 500;
+  background: var(--bg); -webkit-tap-highlight-color: transparent; overflow-x: clip;
+}
+/* The steelworks hall, fixed behind everything; sized on the large viewport so it never jumps when the address bar hides */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; pointer-events: none; z-index: 0;
+  background: url(bg.jpg) center top / cover no-repeat;
+}
+/* Opaque band behind the status bar so scrolled content never shows under the notch */
+body::after {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10;
+  background: var(--bg); pointer-events: none;
+}
+.wrap {
+  position: relative; z-index: 1; max-width: 820px; margin: 0 auto;
+  padding-block: calc(26px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px;
+}
+
+/* Header: the logo is the name crossed by a glowing slab, like steel coming out of the rolling mill */
+.top { display: grid; justify-items: center; gap: 10px; text-align: center; user-select: none; }
+.kicker { font-size: clamp(10px, 2.9vw, 14px); letter-spacing: .32em; text-transform: uppercase; color: var(--muted); padding-left: .32em; }
+.logo { position: relative; margin: 0; line-height: .82; font-family: var(--font-x); font-weight: 900; text-transform: uppercase;
+  font-size: clamp(64px, 21vw, 150px); letter-spacing: .01em; color: var(--ink); isolation: isolate; padding: 0 .06em; }
+.logo::before {
+  content: ""; position: absolute; z-index: -1; left: -50vw; right: -50vw; top: 50%; height: .1em; transform: translateY(-50%);
+  background: linear-gradient(180deg, #ff9b3a, #ffe1a0 45%, #ff7a1a);
+  box-shadow: 0 0 18px 4px rgba(255, 122, 26, .65), 0 0 60px 10px rgba(255, 90, 20, .35);
+}
+.logo span { display: block; -webkit-text-stroke: 1px rgba(0, 0, 0, .4); text-shadow: 0 2px 0 #3a1607, 0 0 30px rgba(0, 0, 0, .6); }
+/* Night switch: two steel plates; the shown night glows like hot metal, the other stays cold and riveted */
+.plates { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
+.date {
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 5px; cursor: pointer;
+  font-family: var(--font-x); font-weight: 800; font-size: clamp(18px, 5.2vw, 26px); letter-spacing: .05em; text-transform: uppercase; line-height: 1;
+  color: var(--muted); background: linear-gradient(180deg, #2a201b, #15100d); border: 1px solid #4a3328; border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 190, .08), 0 3px 0 #000; transition: color .2s, background .2s, box-shadow .2s, transform .15s;
+}
+.date span { display: grid; justify-items: center; gap: 2px; white-space: nowrap; }
+.date small { font-family: var(--font-ui); font-size: .5em; font-weight: 500; letter-spacing: .24em; padding-left: .24em; }
+.date i { width: 6px; height: 6px; border-radius: 50%; flex: none; background: #3a2a22; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.date[aria-pressed="true"] {
+  color: #1a0b05; background: linear-gradient(180deg, #ffb066, #e0662a 70%, #c4541f); border-color: #ffc890;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 200, .6), 0 3px 0 #4a1c09, 0 0 22px rgba(255, 122, 26, .55);
+  animation: heat 3s ease-in-out infinite;
+}
+.date[aria-pressed="true"] i { background: #5a2410; }
+@keyframes heat { 50% { box-shadow: inset 0 1px 0 rgba(255, 230, 200, .6), 0 3px 0 #4a1c09, 0 0 30px rgba(255, 122, 26, .8); } }
+.date:active { transform: translateY(2px); }
+.date:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+
+/* The header sits on a blurred band, edge to edge and up to the top of the screen, like the day band below */
+.top { position: relative; isolation: isolate; }
+.top::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; width: 100vw; transform: translateX(-50%);
+  top: calc(-26px - env(safe-area-inset-top, 0px)); bottom: -30px; pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 35%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+/* Once the header has scrolled away: a fixed band with both plates and the festival's name */
+.daystrip {
+  position: fixed; inset: 0 0 auto; z-index: 11; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 18px)) max(12px, env(safe-area-inset-right, 0px)) 30px max(12px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 35%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  transform: translateY(-110%); transition: transform .25s ease-out; pointer-events: none;
+}
+.daystrip.on { transform: none; }
+.daystrip.on button { pointer-events: auto; }
+.stripname { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-x); font-weight: 900; text-transform: uppercase; line-height: 1; font-size: clamp(20px, 6vw, 34px); letter-spacing: .02em; }
+.daystrip .date { font-size: clamp(16px, 4.6vw, 22px); padding: 5px 9px 4px; gap: 7px; }
+
+/* Night title above the halls, on a riveted plate */
+.daybar { display: grid; justify-items: center; gap: 6px; }
+.daybar h2 {
+  margin: 0; padding: 5px 18px 3px; border: 2px solid var(--c1); border-radius: 3px; background: rgba(10, 7, 6, .8);
+  font-family: var(--font-x); font-weight: 900; font-size: clamp(24px, 7.4vw, 40px); text-transform: uppercase; letter-spacing: .02em; line-height: 1; white-space: nowrap;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.daybar h2 small { font-family: var(--font-ui); font-size: .42em; font-weight: 500; letter-spacing: .2em; color: var(--c1); }
+.hint { text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+/* Timetable / Plan switch: two cold steel plates, the shown view glows */
+/* Timetable / Plan switch: a narrow segmented bar, unlike the night plates (no rivets, no heat): cold steel, active part in pale metal */
+.views {
+  justify-self: center; width: min(250px, 72vw); display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px;
+  background: rgba(10, 7, 6, .85); border: 1px solid #5a3a2a; border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, .5);
+}
+.view {
+  justify-content: center; padding: 7px 10px 6px; border: 0; border-radius: 999px; background: none; box-shadow: none; animation: none;
+  font-family: var(--font-ui); font-size: 13px; font-weight: 600; letter-spacing: .16em; color: var(--muted);
+}
+.view i { display: none; }
+.view span { padding-left: .16em; }
+.view[aria-pressed="true"] {
+  color: #140b07; background: linear-gradient(180deg, #f4ebe3, #bfb2a8); border: 0;
+  box-shadow: inset 0 1px 0 #fff, 0 0 10px rgba(242, 233, 225, .2); animation: none;
+}
+.view:active { transform: none; }
+
+/* Plan: a map of the (fictional) steelworks, wider than the phone, panned with a finger and zoomed with the buttons */
+.planv { display: grid; gap: 12px; }
+.planv[hidden] { display: none; }
+.mapwrap { position: relative; margin-inline: -6px; }
+.mapbox {
+  position: relative; height: min(118vw, 70vh); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x pan-y;
+  border: 2px solid #4a3328; border-radius: 4px; background: #0c0908; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); cursor: grab;
+}
+.mapbox::-webkit-scrollbar { display: none; }
+.mapbox.dragging { cursor: grabbing; }
+.mapin { position: relative; width: 160%; }
+.mapin > svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.mapin text { font-family: var(--font-x); font-weight: 900; text-transform: uppercase; fill: var(--ink); pointer-events: none; }
+.mapin .sub { font-family: var(--font-ui); font-weight: 500; letter-spacing: .14em; fill: var(--muted); }
+.mapin .lbl { fill: #b59c8c; letter-spacing: .08em; }
+.mapin .hall { cursor: pointer; }
+.mapin .hall .shape { fill: color-mix(in srgb, var(--c) 16%, #0b0807); stroke: var(--c); stroke-width: 3; stroke-linejoin: round; transition: fill .2s; }
+.mapin .hall .deco { fill: none; stroke: color-mix(in srgb, var(--c) 55%, transparent); stroke-width: 2; }
+.mapin .hall:hover .shape, .mapin .hall:focus-visible .shape { fill: color-mix(in srgb, var(--c) 30%, #0b0807); }
+.mapin .hall:focus-visible { outline: none; }
+.mapin .hall:focus-visible .shape { stroke-width: 5; }
+.mapin .hall.live .shape { fill: color-mix(in srgb, var(--c) 28%, #0b0807); filter: drop-shadow(0 0 10px var(--c)); }
+.mapbox.filtering .hall, .mapbox.filtering .scenery { opacity: .5; }
+/* Services: round icon buttons that keep their size whatever the zoom */
+.mk {
+  position: absolute; z-index: 2; width: var(--mk, 28px); height: var(--mk, 28px); transform: translate(-50%, -50%); padding: 0; display: grid; place-items: center;
+  font: inherit; font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--ink); cursor: pointer;
+  background: #17100d; border: 1.5px solid #a8968a; border-radius: 50%; box-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+  transition: opacity .2s, background .2s, border-color .2s;
+}
+.mk svg { width: calc(var(--mk, 28px) * .57); height: calc(var(--mk, 28px) * .57); }
+.amen i svg { width: 16px; height: 16px; }
+.mapin.far .mk { font-size: 9px; }
+.mapin.far .mpill { font-size: 11px; max-width: 34%; }
+.mapbox.filtering .mk { opacity: .28; }
+.mapbox.filtering .mk.on { opacity: 1; }
+.mk.on { z-index: 3; background: var(--hot); border-color: #fff0dc; color: #1a0b05; box-shadow: 0 0 0 3px rgba(255, 138, 31, .35), 0 0 16px 3px rgba(255, 138, 31, .7); }
+.mk:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.mpill {
+  position: absolute; transform: translate(-50%, -50%); max-width: 30%; z-index: 4; display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 7px 2px 6px; border: 1px solid var(--c); border-radius: 2px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  font: inherit; font-family: var(--font-x); font-size: 13px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; line-height: 1.1;
+  color: var(--ink); background: color-mix(in srgb, var(--c) 45%, #000); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.mpill::before { content: "EN DIRECT"; flex: none; font-family: var(--font-ui); font-size: 7.5px; font-weight: 700; letter-spacing: .1em; padding: 1px 3px 0; background: var(--hot); color: #2a0e00; border-radius: 1px; }
+.mpill span { overflow: hidden; text-overflow: ellipsis; }
+/* Zoom buttons, outside the scrolling area so they stay put */
+.zoombar { position: absolute; top: 8px; right: 8px; z-index: 5; display: grid; gap: 6px; }
+.zoombar button {
+  width: 38px; height: 38px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  font: inherit; font-family: var(--font-x); font-size: 24px; font-weight: 900; line-height: 1; color: #1a0b05;
+  background: linear-gradient(180deg, #ffb066, #e0662a); border: 1px solid #ffc890; border-radius: 3px; box-shadow: 0 3px 0 #4a1c09, 0 2px 10px rgba(0, 0, 0, .6);
+}
+.zoombar button:disabled { opacity: .35; cursor: default; }
+.zoombar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.mapcap { margin: 0; min-height: 1.3em; text-align: center; font-size: 14px; letter-spacing: .04em; color: var(--ink); }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.amen {
+  display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; min-width: 0; text-align: left; cursor: pointer;
+  font: inherit; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink);
+  background: rgba(20, 14, 11, .85); border: 1px solid #4a3328; border-radius: 3px;
+}
+.amen i { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #a8968a; font-style: normal; font-size: 11px; font-weight: 700; background: #17100d; }
+.amen[aria-pressed="true"] { border-color: var(--hot); box-shadow: 0 0 12px rgba(255, 138, 31, .35); }
+.amen[aria-pressed="true"] i { background: var(--hot); border-color: #fff0dc; color: #1a0b05; }
+.amen:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.planhint { text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+
+.grid.in-l { animation: in-l .28s ease-out; }
+.grid.in-r { animation: in-r .28s ease-out; }
+@keyframes in-l { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes in-r { from { opacity: 0; transform: translateX(28px); } }
+#simDay { font: inherit; font-size: 16px; color: var(--ink); background: #1a1210; border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
+.place { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+/* Countdown while the halls are closed */
+.slot[data-col="0"], .chip[data-col="0"], .sheet[data-col="0"], .head[data-col="0"], .hall[data-col="0"], .mpill[data-col="0"] { --c: var(--c0); --deep: var(--c0-deep); }
+.slot[data-col="1"], .chip[data-col="1"], .sheet[data-col="1"], .head[data-col="1"], .hall[data-col="1"], .mpill[data-col="1"] { --c: var(--c1); --deep: var(--c1-deep); }
+.slot[data-col="2"], .chip[data-col="2"], .sheet[data-col="2"], .head[data-col="2"], .hall[data-col="2"], .mpill[data-col="2"] { --c: var(--c2); --deep: var(--c2-deep); }
+.offhours { text-align: center; border: 1px solid rgba(232, 112, 44, .55); border-radius: 4px; color: var(--muted); display: grid; gap: 4px; padding: 14px 14px 16px; background: rgba(10, 7, 6, .78); }
+.offhours .k { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+.countdown { font-family: var(--font-x); font-size: clamp(46px, 14vw, 76px); font-weight: 900; line-height: 1; color: var(--ink); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.countdown small { font-size: .5em; color: var(--muted); margin-right: .2em; }
+
+/* Timetable */
+.tt { --rail: 36px; display: grid; gap: 8px; touch-action: pan-y; }
+.heads { display: grid; grid-template-columns: var(--rail) repeat(3, 1fr); gap: 0 8px; }
+.head {
+  position: relative; text-align: center; padding: 7px 4px 6px; min-width: 0; line-height: 1; text-transform: uppercase;
+  border: 2px solid var(--c); border-radius: 3px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, #000), color-mix(in srgb, var(--deep) 55%, #000));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 30%, transparent);
+}
+/* rivets in the plate's corners */
+.head::before, .head::after { content: ""; position: absolute; top: 4px; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--c) 70%, #000); }
+.head::before { left: 4px; } .head::after { right: 4px; }
+.head b { display: block; font-family: var(--font-x); font-size: clamp(15px, 4.6vw, 28px); font-weight: 900; letter-spacing: .02em; overflow-wrap: anywhere; }
+.head span { display: block; font-size: clamp(9px, 2.6vw, 14px); font-weight: 400; letter-spacing: .08em; margin-top: 3px; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.head:first-of-type { grid-column: 2; }
+.grid { position: relative; display: grid; grid-template-columns: var(--rail) repeat(3, 1fr); grid-template-rows: repeat(42, var(--q)); column-gap: 8px; }
+.tick { position: absolute; left: calc(var(--rail) - 6px); right: 0; height: 0; border-top: 1px dashed var(--line); pointer-events: none; }
+.hl { position: absolute; left: 0; font-family: var(--font-x); font-weight: 800; font-size: 13px; letter-spacing: .02em; color: var(--ink); transform: translateY(-50%); font-variant-numeric: tabular-nums; pointer-events: none; }
+.slot {
+  margin: 2px 0; min-width: 0; position: relative;
+  display: grid; place-content: center; gap: 3px; text-align: center; padding: 3px 5px;
+  font: inherit; color: var(--ink); text-transform: uppercase;
+  background:
+    radial-gradient(circle at 5px 5px, rgba(0, 0, 0, .55) 1.6px, transparent 2.2px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), rgba(0, 0, 0, .55) 1.6px, transparent 2.2px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 36%, #000) 0%, var(--deep) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 3px;
+  cursor: pointer; transition: transform .15s, opacity .3s, box-shadow .3s;
+}
+.slot.alt {
+  background:
+    radial-gradient(circle at 5px 5px, rgba(0, 0, 0, .55) 1.6px, transparent 2.2px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), rgba(0, 0, 0, .55) 1.6px, transparent 2.2px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, #000) 0%, color-mix(in srgb, var(--c) 40%, #000) 100%);
+}
+.slot .nm { font-family: var(--font-x); font-weight: 900; font-size: clamp(14px, 4vw, 21px); line-height: .98; letter-spacing: .01em; overflow-wrap: anywhere; }
+.slot .nm small { font-family: var(--font-ui); font-size: .55em; font-weight: 500; letter-spacing: .04em; }
+.slot .tm { font-size: clamp(9.5px, 2.6vw, 13px); font-weight: 500; letter-spacing: .03em; font-variant-numeric: tabular-nums; opacity: .9; }
+.slot .nm, .slot .tm { position: relative; z-index: 4; text-shadow: 0 0 4px rgba(0, 0, 0, .9), 0 0 2px #000; }
+.slot:hover { transform: translateY(-1px); }
+.slot.past { opacity: .4; }
+.slot.now {
+  z-index: auto; border-color: var(--c); border-width: 2px;
+  box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 75%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 60%, #000), color-mix(in srgb, var(--c) 22%, #000));
+}
+.slot .badge {
+  display: none; position: absolute; top: -8px; right: 4px; padding: 1px 5px 0;
+  font-size: 9px; letter-spacing: .1em; background: var(--hot); color: #2a0e00; border-radius: 2px; line-height: 1.4;
+  border: 1px solid rgba(255, 224, 190, .45); animation: glow 2.4s ease-in-out infinite; z-index: 4;
+}
+.slot.now .badge { display: inline-block; }
+@keyframes glow {
+  0%, 100% { border-color: rgba(255, 224, 190, .45); box-shadow: 0 0 2px rgba(255, 138, 31, .35); }
+  50% { border-color: #fff0dc; box-shadow: 0 0 10px 2px rgba(255, 138, 31, .9); }
+}
+.slot.now .tm { font-weight: 700; opacity: 1; }
+.staricon { width: 1em; height: 1em; fill: currentColor; vertical-align: -.12em; flex: none; }
+.slot .star { display: none; position: absolute; top: 4px; left: 5px; font-size: 18px; line-height: 0; color: var(--fav); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 3px rgba(0, 0, 0, .9)); z-index: 5; }
+.slot.fav .star { display: block; }
+/* Favourite: fixed 2 px gold border drawn on top of the slot's own, light glow */
+.slot.fav { box-shadow: 0 0 8px color-mix(in srgb, var(--fav) 25%, transparent); }
+.slot.fav::after {
+  content: ""; position: absolute; inset: -1.5px; border-radius: inherit; padding: 2px; pointer-events: none; background: var(--fav);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.slot.fav.now { box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 75%, transparent); }
+.slot.fav.past { box-shadow: none; }
+.slot.fav.past::after { padding: 1.5px; }
+
+/* Sets already played, folded under the hall names once every hall has moved past them */
+.past { --gap: 8px; }
+.past > summary {
+  margin-left: calc(var(--rail) + var(--gap)); list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 6px 10px; border: 1px dashed var(--line); border-radius: 3px; background: rgba(10, 7, 6, .75);
+  font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+.past > summary::-webkit-details-marker { display: none; }
+.past > summary::before { content: "▸"; transition: transform .2s; }
+.past[open] > summary::before { transform: rotate(90deg); }
+.past-cols { display: grid; grid-template-columns: var(--rail) repeat(3, 1fr); column-gap: var(--gap); margin-top: 8px; }
+.past-col { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.past-col:first-child { grid-column: 2; }
+.chip {
+  display: grid; gap: 1px; padding: 4px 5px; min-width: 0; text-align: center; cursor: pointer;
+  font: inherit; color: var(--ink); text-transform: uppercase; opacity: .55;
+  background: var(--deep); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 3px;
+}
+.chip b { font-family: var(--font-x); font-size: clamp(12px, 3.3vw, 16px); font-weight: 900; line-height: 1.02; overflow-wrap: anywhere; }
+.chip b small { font-family: var(--font-ui); font-size: .55em; font-weight: 500; }
+.chip span { font-size: clamp(9px, 2.4vw, 12px); font-variant-numeric: tabular-nums; }
+.chip.fav { border: 2px solid var(--fav); opacity: .85; }
+.nowline { position: absolute; left: calc(var(--rail) - 6px); right: 0; height: 0; border-top: 2px solid var(--hot); z-index: 3; pointer-events: none; box-shadow: 0 0 10px var(--hot); }
+.nowline::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--hot); }
+.slot:focus-visible, .chip:focus-visible, .btn:focus-visible, .past > summary:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+
+/* Artist sheet */
+dialog {
+  border: 1px solid var(--line); padding: 0; color: var(--ink); background: #110c0a;
+  width: min(440px, calc(100vw - 32px)); max-width: none; border-radius: 4px; box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .7); backdrop-filter: blur(2px); }
+.sheet { display: grid; gap: 14px; padding: 20px 20px 22px; background: linear-gradient(170deg, var(--deep), transparent 70%); border-top: 3px solid var(--c); }
+.sheet .stage { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--c); }
+.sheet h2 { margin: 0; font-family: var(--font-x); font-weight: 900; font-size: clamp(34px, 10vw, 46px); line-height: .92; text-transform: uppercase; text-wrap: balance; }
+.sheet h2 small { font-family: var(--font-ui); font-size: .45em; font-weight: 500; }
+.sheet h2:focus { outline: none; }
+.sheet .when { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sheet .when b { color: var(--ink); font-weight: 500; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tags li { padding: 5px 11px 4px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); border-radius: 2px; }
+.sheet .bio { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.4; color: #dccfc5; }
+.sheet .members { font-size: 13px; color: var(--muted); }
+.sheet .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.favbtn {
+  display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+  color: var(--fav); background: transparent; border: 1px solid var(--fav); padding: 8px 14px; border-radius: 3px;
+}
+.favbtn .staricon { font-size: 18px; }
+.favbtn[aria-pressed="true"] { color: var(--fav-ink); background: var(--fav); }
+.favbtn:focus-visible { outline: 2px solid var(--fav); outline-offset: 3px; }
+.btn { font: inherit; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 8px 16px; border-radius: 3px; cursor: pointer; }
+
+/* Install call to action, in the same steel-plate style as the date */
+.install {
+  justify-self: center; display: inline-flex; align-items: center; gap: 10px;
+  font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: #1a0b05; background: linear-gradient(180deg, #ffb066, var(--hot)); border: 0; border-radius: 3px; padding: 10px 18px 9px; cursor: pointer;
+  box-shadow: 0 3px 0 #6b2a07, 0 0 20px rgba(255, 138, 31, .3);
+}
+.install svg { width: 18px; height: 18px; flex: none; }
+.install:active { transform: translateY(2px); box-shadow: 0 1px 0 #6b2a07; }
+.howto { display: grid; gap: 14px; padding: 20px 20px 22px; }
+.howto h2 { margin: 0; font-family: var(--font-x); font-weight: 900; font-size: 32px; line-height: 1; text-transform: uppercase; }
+.howto ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; font-weight: 500; line-height: 1.35; }
+.howto ol b { color: var(--hot); font-weight: 700; }
+.howto ol svg { width: 18px; height: 18px; vertical-align: -3px; }
+.howto p { margin: 0; font-size: 13px; color: var(--muted); }
+.howto .btn { justify-self: end; }
+
+/* Footer */
+footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); font-size: 12px; letter-spacing: .06em; text-align: center; }
+.doors { padding: 5px 12px 4px; background: var(--ink); color: #120a06; border-radius: 3px; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.fiction { max-width: 34em; line-height: 1.45; }
+.fiction b { color: var(--ink); font-weight: 500; }
+#simbox summary { cursor: pointer; list-style: none; text-decoration: underline dotted; text-underline-offset: 3px; }
+#simbox summary::-webkit-details-marker { display: none; }
+#simbox summary.on { color: var(--hot); }
+.simrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 10px; }
+.simrow input { font: inherit; font-size: 16px; color: var(--ink); background: #1a1210; border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
+[hidden], .sheet .members:empty, .sheet .bio:empty, .tags:empty { display: none !important; }
+
+@media (max-width: 420px) {
+  .tt { --rail: 30px; }
+  .hl { font-size: 12px; }
+  .grid, .heads { column-gap: 5px; }
+  .past { --gap: 5px; }
+  .slot { padding: 2px 3px; }
+}
+@media (min-width: 700px) { :root { --q: 26px; } }
+@media (prefers-reduced-motion: reduce) {
+  .slot .badge, .date[aria-pressed="true"], .grid.in-l, .grid.in-r { animation: none; }
+  .slot, .date, .daystrip { transition: none; }
+}
+</style>
+</head>
+<body>
+<!-- Outside .wrap, whose z-index would keep it under the opaque notch band (body::after) in the installed app -->
+<nav class="daystrip" id="daystrip" aria-label="Nuits">
+  <button class="date" type="button" data-day="0" aria-pressed="true" aria-label="Jeudi"><i></i><span><small>Jeu</small></span><i></i></button>
+  <span class="stripname" aria-hidden="true">Laminoir</span>
+  <button class="date" type="button" data-day="1" aria-pressed="false" aria-label="Vendredi"><i></i><span><small>Ven</small></span><i></i></button>
+</nav>
+
+<div class="wrap">
+  <header class="top">
+    <div class="kicker">Techno · Hard Techno · Hardcore</div>
+    <h1 class="logo"><span>Laminoir</span></h1>
+    <div class="plates">
+      <button class="date" type="button" data-day="0" aria-pressed="true" aria-label="Jeudi"><i></i><span><small>Jeu</small></span><i></i></button>
+      <button class="date" type="button" data-day="1" aria-pressed="false" aria-label="Vendredi"><i></i><span><small>Ven</small></span><i></i></button>
+    </div>
+    <div class="place">Friche des Forges · Port-Ferrand · Jeudi et vendredi</div>
+  </header>
+
+  <button class="install" id="install" type="button" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+    Installer l'appli
+  </button>
+
+  <section aria-label="Ouverture des portes" id="live" hidden></section>
+
+  <nav class="views" aria-label="Affichage">
+    <button class="date view" type="button" data-view="tt" aria-pressed="true"><i></i><span>Timetable</span><i></i></button>
+    <button class="date view" type="button" data-view="plan" aria-pressed="false"><i></i><span>Plan</span><i></i></button>
+  </nav>
+
+  <section class="tt" id="tt" aria-labelledby="ttl">
+    <div class="daybar">
+      <h2 id="ttl" aria-live="polite"></h2>
+      <div class="hint" id="hint">Touche une date ou fais glisser la timetable pour changer de nuit</div>
+    </div>
+    <div class="heads" id="heads" aria-hidden="true"></div>
+    <details class="past" id="past" hidden>
+      <summary id="pastLabel"></summary>
+      <div class="past-cols">
+        <div class="past-col" data-col="0"></div>
+        <div class="past-col" data-col="1"></div>
+        <div class="past-col" data-col="2"></div>
+      </div>
+    </details>
+    <div class="grid" id="grid0"></div>
+    <div class="grid" id="grid1" hidden></div>
+  </section>
+
+  <section class="planv" id="planv" aria-labelledby="planTitle" hidden>
+    <div class="daybar"><h2 id="planTitle">Plan de la friche</h2></div>
+    <div class="planhint">Glisse pour te déplacer · touche une salle pour voir qui y joue</div>
+    <div class="mapwrap">
+      <div class="mapbox" id="mapbox">
+        <div class="mapin" id="mapin">
+          <svg viewBox="0 0 720 860" role="img" aria-label="Plan de la Friche des Forges : le canal à l'ouest, la voie ferrée au nord, la Fonderie et le Haut-Fourneau en haut, la Chaudière dans l'ancien gazomètre à l'est, la Cour au centre, le Crassier au sud-ouest, l'entrée au sud sur la rue des Laminoirs">
+            <defs>
+              <pattern id="gravel" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1.1" fill="#2c2019"/><circle cx="11" cy="12" r=".9" fill="#261b14"/><circle cx="13" cy="3" r=".6" fill="#2f231b"/></pattern>
+              <pattern id="waves" width="44" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 q11 -6 22 0 t22 0" stroke="#2f5566" stroke-width="1.4" fill="none" opacity=".7"/></pattern>
+              <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="7" stroke="#4a2f20" stroke-width="2"/></pattern>
+            </defs>
+            <g class="scenery">
+              <rect width="720" height="860" fill="#0c0908"/>
+              <!-- wasteland patches outside the site -->
+              <path d="M590 0 C 640 30 700 20 720 60 V0Z M0 600 C 30 640 20 700 0 720Z" fill="#141a11"/>
+              <!-- canal on the west side -->
+              <path d="M0 0 H74 C 62 190 100 330 82 470 S 58 700 94 860 H0Z" fill="#0d2028"/>
+              <path d="M0 0 H74 C 62 190 100 330 82 470 S 58 700 94 860 H0Z" fill="url(#waves)"/>
+              <path d="M74 0 C 62 190 100 330 82 470 S 58 700 94 860" stroke="#3a3430" stroke-width="3" fill="none"/>
+              <text class="lbl" font-size="15" transform="translate(42 470) rotate(-88)" text-anchor="middle" style="fill:#4f7b8c">Canal des Forges</text>
+              <!-- railway along the north fence, with a forgotten wagon -->
+              <line x1="40" y1="62" x2="720" y2="28" stroke="#33241c" stroke-width="16" stroke-dasharray="3 9"/>
+              <line x1="40" y1="56" x2="720" y2="22" stroke="#7a5640" stroke-width="2"/>
+              <line x1="40" y1="68" x2="720" y2="34" stroke="#7a5640" stroke-width="2"/>
+              <rect x="250" y="36" width="84" height="22" rx="2" fill="#3a2418" stroke="#8a4a26" stroke-width="2" transform="rotate(-2.9 292 47)"/>
+              <text class="lbl" font-size="11" x="430" y="20" text-anchor="middle" transform="rotate(-2.9 430 20)">Voie ferrée désaffectée</text>
+              <!-- the site, its fence and its trees -->
+              <path id="site" d="M112 96 L 300 84 L 432 70 L 520 108 L 642 94 L 690 206 L 668 380 L 702 520 L 640 700 L 520 762 L 380 802 L 250 770 L 152 800 L 122 642 L 100 470 L 126 302 Z" fill="#15100d"/>
+              <use href="#site" fill="url(#gravel)"/>
+              <use href="#site" fill="none" stroke="#9a6a48" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round"/>
+              <g fill="#1c2717" stroke="#2a3a22" stroke-width="2">
+                <circle cx="132" cy="122" r="13"/><circle cx="152" cy="146" r="10"/><circle cx="126" cy="150" r="8"/>
+                <circle cx="124" cy="560" r="12"/><circle cx="140" cy="590" r="9"/><circle cx="672" cy="612" r="12"/><circle cx="688" cy="586" r="9"/>
+                <circle cx="676" cy="232" r="10"/><circle cx="104" cy="820" r="14"/><circle cx="130" cy="838" r="10"/>
+              </g>
+              <!-- the yard between the halls -->
+              <path d="M178 318 L 300 304 L 440 296 L 470 332 L 456 470 L 420 582 L 300 596 L 238 590 L 162 472 Z" fill="rgba(242,233,225,.045)" stroke="rgba(242,233,225,.3)" stroke-width="1.5" stroke-dasharray="6 5"/>
+              <text x="318" y="410" text-anchor="middle" font-size="26">La Cour</text>
+              <text class="sub" x="318" y="430" text-anchor="middle" font-size="11">Plein air · bars · cantine</text>
+              <!-- food trucks -->
+              <rect x="196" y="446" width="44" height="22" rx="3" fill="#2a1d16" stroke="#7a5640" stroke-width="1.5" transform="rotate(-12 218 457)"/>
+              <rect x="238" y="506" width="44" height="22" rx="3" fill="#2a1d16" stroke="#7a5640" stroke-width="1.5" transform="rotate(8 260 517)"/>
+              <!-- slag heap -->
+              <path d="M168 712 C 160 664 206 640 246 648 C 292 654 316 690 300 726 C 286 752 196 756 168 712Z" fill="#24170f" stroke="#4a2f20" stroke-width="2"/>
+              <path d="M188 708 C 186 676 216 662 244 668 C 274 674 288 698 276 718 C 262 736 202 734 188 708Z" fill="url(#hatch)" stroke="#5a3826" stroke-width="1.5"/>
+              <path d="M212 702 C 212 688 228 682 242 686 C 256 690 260 702 252 710 C 240 718 216 716 212 702Z" fill="#3a2519"/>
+              <text x="236" y="776" text-anchor="middle" font-size="20">Le Crassier</text>
+              <text class="sub" x="236" y="792" text-anchor="middle" font-size="10">Zone chill</text>
+              <!-- old chimney -->
+              <circle cx="392" cy="636" r="16" fill="#1b1310" stroke="#7a5640" stroke-width="2"/><circle cx="392" cy="636" r="7" fill="#050303"/>
+              <text class="sub" x="392" y="668" text-anchor="middle" font-size="10">Cheminée</text>
+              <!-- containers -->
+              <g transform="rotate(-24 612 690)"><rect x="586" y="664" width="52" height="18" fill="#3b2a22" stroke="#6b4a38"/><rect x="586" y="684" width="52" height="18" fill="#2a1712" stroke="#7a3a24"/><rect x="590" y="704" width="52" height="18" fill="#2a2e33" stroke="#55606a"/></g>
+              <!-- cloakroom -->
+              <rect x="430" y="676" width="136" height="64" rx="3" fill="#1b1310" stroke="#7a5640" stroke-width="2" transform="rotate(-9 498 708)"/>
+              <text x="494" y="698" text-anchor="middle" font-size="16" transform="rotate(-9 494 698)">Vestiaire</text>
+              <!-- entrance gate in the fence -->
+              <line x1="312" y1="785" x2="372" y2="799" stroke="#ff8a1f" stroke-width="7" stroke-linecap="round"/>
+              <text x="342" y="826" text-anchor="middle" font-size="17">Entrée</text>
+              <!-- street, bus stop and car park -->
+              <path d="M0 850 C 200 836 420 862 720 828" stroke="#251b16" stroke-width="30" fill="none"/>
+              <path d="M0 850 C 200 836 420 862 720 828" stroke="#6b5444" stroke-width="1.5" stroke-dasharray="14 12" fill="none"/>
+              <text class="lbl" font-size="11" x="200" y="852" text-anchor="middle">Rue des Laminoirs</text>
+              <path d="M594 770 L 716 744 L 716 806 L 604 818 Z" fill="#1d1613" stroke="#4a3328" stroke-width="2"/>
+              <g stroke="#5a4636" stroke-width="1.5"><line x1="618" y1="768" x2="622" y2="814"/><line x1="642" y1="763" x2="646" y2="811"/><line x1="666" y1="758" x2="670" y2="809"/><line x1="690" y1="752" x2="694" y2="806"/></g>
+              <!-- compass -->
+              <g transform="translate(686 108)"><circle r="17" fill="#120c0a" stroke="#6b4a38" stroke-width="1.5"/><path d="M0 -12 L5 3 L0 0 L-5 3Z" fill="#ff8a1f"/><text y="-21" text-anchor="middle" font-size="11">N</text></g>
+            </g>
+            <!-- halls -->
+            <g class="hall" data-col="0" tabindex="0" role="button" aria-label="Fonderie, techno">
+              <g transform="rotate(-5 275 205)">
+                <rect class="shape" x="148" y="128" width="256" height="152" rx="3"/>
+                <path class="deco" d="M148 150 l32 -22 v22 l32 -22 v22 l32 -22 v22 l32 -22 v22 l32 -22 v22 l32 -22 v22 l32 -22 v22 l32 -22 v22"/>
+                <text x="276" y="214" text-anchor="middle" font-size="34">Fonderie</text>
+                <text class="sub" x="276" y="234" text-anchor="middle" font-size="12">Techno · halle à sheds</text>
+              </g>
+            </g>
+            <g class="hall" data-col="1" tabindex="0" role="button" aria-label="Haut-Fourneau, hard techno">
+              <path class="shape" d="M452 120 L 644 114 L 662 336 L 562 340 L 556 238 L 454 242 Z"/>
+              <rect class="shape" x="497" y="238" width="16" height="24"/>
+              <circle class="shape" cx="505" cy="292" r="32"/>
+              <circle class="deco" cx="505" cy="292" r="18"/>
+              <path class="deco" d="M570 250 L 650 248 M574 290 L 654 288"/>
+              <text x="550" y="172" text-anchor="middle" font-size="28">Haut-Fourneau</text>
+              <text class="sub" x="550" y="192" text-anchor="middle" font-size="12">Hard Techno</text>
+            </g>
+            <g class="hall" data-col="2" tabindex="0" role="button" aria-label="Chaudière, hardcore, dans l'ancien gazomètre">
+              <circle class="shape" cx="566" cy="524" r="88"/>
+              <circle class="deco" cx="566" cy="524" r="70"/>
+              <path class="deco" d="M566 436 v18 M566 594 v18 M478 524 h18 M636 524 h18 M504 462 l13 13 M615 573 l13 13 M628 462 l-13 13 M517 573 l-13 13"/>
+              <text x="566" y="512" text-anchor="middle" font-size="28">Chaudière</text>
+              <text class="sub" x="566" y="532" text-anchor="middle" font-size="12">Hardcore · gazomètre</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="zoombar">
+        <button type="button" id="zoomIn" aria-label="Agrandir le plan">+</button>
+        <button type="button" id="zoomOut" aria-label="Réduire le plan">−</button>
+      </div>
+    </div>
+    <p class="mapcap" id="mapCap" aria-live="polite"></p>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <footer>
+    <div class="doors" id="doors"></div>
+    <div id="offline">Consultable hors ligne une fois installée.</div>
+    <p class="fiction"><b>Festival fictif.</b> LAMINOIR, ses artistes et son lieu sont inventés pour montrer une appli <b>Easy Timetable</b>. Toute ressemblance avec un événement ou un artiste existant serait fortuite.</p>
+    <details id="simbox">
+      <summary id="simLabel">Tester une autre heure</summary>
+      <div class="simrow">
+        <label for="simTime">Heure simulée</label>
+        <select id="simDay" aria-label="Nuit simulée"><option value="0">Jeudi</option><option value="1">Vendredi</option></select>
+        <input id="simTime" type="time" step="60">
+        <button class="btn" id="simReset" type="button">Heure réelle</button>
+      </div>
+    </details>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgName">
+  <form method="dialog" class="sheet" id="sheet">
+    <div class="stage" id="dlgStage"></div>
+    <h2 id="dlgName" tabindex="-1" autofocus></h2>
+    <div class="when" id="dlgWhen"></div>
+    <ul class="tags" id="dlgTags"></ul>
+    <p class="bio" id="dlgBio"></p>
+    <div class="members" id="dlgNote"></div>
+    <div class="actions">
+      <button class="favbtn" id="dlgFav" type="button" aria-pressed="false"></button>
+      <button class="btn" value="close">Fermer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="howto" aria-labelledby="howtoTitle">
+  <form method="dialog" class="howto">
+    <h2 id="howtoTitle">Installer l'appli</h2>
+    <ol id="howtoSteps"></ol>
+    <p>Une fois installée, la timetable s'ouvre depuis l'écran d'accueil et fonctionne sans réseau.</p>
+    <button class="btn" value="close">Fermer</button>
+  </form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l-8 9z M12 13v7 M7.5 20h9 M15 4l3-2"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2 2 0 0 0 4 0V3 M8 10v11 M17 21V3c-2.5 1.5-3.5 4-3.5 7.5V13H17"/></symbol>
+    <symbol id="i-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.8-6.4 6-11z"/></symbol>
+    <symbol id="i-hanger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6a2 2 0 1 1 2 2v2 M12 10l-9 7h18z"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18 M7 15h4"/></symbol>
+    <symbol id="i-aid" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></symbol>
+    <symbol id="i-chill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20C5 11 11 5 20 4c0 9-6 15-15 16z M5 20l9-9"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h11 M10 8l4 4-4 4 M14 4h6v16h-6"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16 M7 18v3 M17 18v3"/><circle cx="8" cy="14.5" r=".8" fill="currentColor"/><circle cx="16" cy="14.5" r=".8" fill="currentColor"/></symbol>
+    <path id="star" d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9Z"/>
+  </defs>
+</svg>
+
+<script>
+// LAMINOIR is a fictional festival made up for Easy Timetable's own communication: names, places and bios are invented.
+const STAGES = [["Fonderie", "Techno"], ["Haut-Fourneau", "Hard Techno"], ["Chaudière", "Hardcore"]];
+// Every week: Thursday and Friday nights. The week runs Sunday to Saturday, so on Sunday everything starts over
+// and the countdown aims at the coming Thursday. start, short and title are filled in by syncWeek().
+const DAYS = [
+  { label: "Jeudi", abbr: "Jeu", weekday: 4, doors: "22h00 - 6h00" },
+  { label: "Vendredi", abbr: "Ven", weekday: 5, doors: "22h00 - 8h00" }
+];
+let weekKey = "";
+function syncWeek(date) {
+  const sun = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
+  const key = sun.toDateString();
+  if (key === weekKey) return false;
+  weekKey = key;
+  DAYS.forEach((d, i) => {
+    d.start = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + d.weekday, 22, 0);
+    const long = d.start.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+    d.title = `${d.label} ${long}`;
+    d.short = `${d.abbr.toLowerCase()}. ${long}`;
+    document.querySelectorAll(`.date[data-day="${i}"]`).forEach(b => {
+      b.setAttribute("aria-label", d.title);
+      b.querySelector("span").innerHTML = `<small>${d.abbr}</small>${d.start.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`;
+    });
+  });
+  return true;
+}
+syncWeek(new Date());
+const ARTISTS = {
+  "Ardoise": { tags: ["Deep Techno", "Hypnotic Techno"], bio: "Ouvre la première nuit de la Fonderie, tout en retenue." },
+  "Noa Calcine": { tags: ["Techno", "Dub Techno"], bio: "Basses profondes et échos qui traînent sous la charpente." },
+  "Silo Vingt": { tags: ["Industrial Techno", "EBM"], bio: "Duo de machines et de voix filtrées, venu des anciens silos du port." },
+  "Opale Morne [Live]": { tags: ["Live Techno", "Modular"], bio: "Un live modulaire qui évolue sans jamais se répéter." },
+  "Ardoise B2B Silo Vingt": { tags: ["Deep Techno", "Industrial Techno", "EBM"], bio: "Deux heures de closing pour finir la première nuit en douceur." },
+  "Coulée": { tags: ["Hard Techno", "Hardgroove"], bio: "Groove brûlant pour lancer le Haut-Fourneau." },
+  "Iris Magnésie": { tags: ["Hard Techno", "Acid"], bio: "Acid tranchante, montées en spirale." },
+  "Fer Blanc": { tags: ["Hard Techno", "Schranz"], bio: "Schranz sèche et métallique, sans temps mort." },
+  "Sœurs Cobalt": { tags: ["Hard Techno", "Hard Trance"], members: "Duo de sœurs", bio: "Deux sœurs, quatre platines, des leads trance plein les murs." },
+  "Tréfilerie [Live]": { tags: ["Live Hard Techno", "Industrial"], bio: "Live machines construit sur des sons enregistrés dans une vraie tréfilerie." },
+  "Nox Ferrite": { tags: ["Hard Techno", "Neorave"], bio: "Néo-rave nerveuse pour l'heure où tout bascule." },
+  "Coulée B2B Fer Blanc": { tags: ["Hard Techno", "Hardgroove", "Schranz"], bio: "Retour des deux ouvreurs de la soirée, cette fois ensemble." },
+  "Étincelle": { tags: ["Hard Techno", "Bouncy Techno"], bio: "Le dernier set du jeudi, tout en rebonds." },
+  "Bourrasque": { tags: ["Industrial Hardcore", "Crossbreed"], bio: "Ouvre la Chaudière avec un hardcore lourd et lent." },
+  "Clef de 12": { tags: ["Hardcore", "Frenchcore"], bio: "Frenchcore bricolé maison, kicks serrés au couple." },
+  "Pyrite": { tags: ["Frenchcore", "Hardcore"], bio: "Mélodies lumineuses et kicks distordus." },
+  "Hurleur": { tags: ["Uptempo", "Hardcore"], bio: "Uptempo à 200 BPM, voix hurlées en boucle." },
+  "Grenaille [Live]": { tags: ["Live Hardcore", "Gabber"], bio: "Gabber en live avec MC, sur la grosse scène de la Chaudière." },
+  "Cendre Mécanique": { tags: ["Industrial Hardcore", "Doomcore"], bio: "Le côté sombre de la Chaudière, entre fumée et grincements." },
+  "Pyrite B2B Hurleur": { tags: ["Frenchcore", "Uptempo", "Hardcore"], bio: "Le B2B le plus rapide du week-end." },
+  "Dernier Poste": { tags: ["Hardcore", "Early Hardcore"], bio: "Classiques early hardcore pour finir la première nuit." },
+  "Brume Grise": { tags: ["Hypnotic Techno", "Dub Techno"], bio: "Résidente de la Fonderie. Ouvre la nuit avec des nappes lentes et des kicks étouffés." },
+  "Sœur Acier": { tags: ["Industrial Techno", "EBM"], bio: "Machines analogiques et voix trafiquées, entre usine et cathédrale." },
+  "Kael Vitriol": { tags: ["Techno", "Acid"], bio: "Une 303 qui ronge tout ce qui passe. Sets longs, montée sans pause." },
+  "Mira Oxalis": { tags: ["Hypnotic Techno", "Raw Techno"], bio: "Boucles serrées et percussions sèches, pour danser les yeux fermés." },
+  "Basalte B2B Nadir Fumée": { tags: ["Techno", "Industrial Techno", "Broken Beat"], members: "Première rencontre des deux artistes", bio: "Deux résidents, deux platines, un seul set de 90 minutes." },
+  "Les Ouvriers du Soir [Live]": { tags: ["Live Techno", "Modular"], members: "Trio : modulaire, boîtes à rythmes, tôles frappées", bio: "Le live de la nuit : percussions sur de vraies tôles de la friche." },
+  "Brume Grise B2B Sœur Acier": { tags: ["Hypnotic Techno", "Industrial Techno", "EBM"], bio: "Le closing de la Fonderie, quand le jour passe par les verrières." },
+  "Tôle Froide": { tags: ["Hard Techno", "Hardgroove"], bio: "Groove tendu pour chauffer le Haut-Fourneau dès l'ouverture." },
+  "Vexa Rhan": { tags: ["Hard Techno", "Schranz"], bio: "Schranz à l'ancienne, kicks saturés et rythmiques en rafales." },
+  "Rivet": { tags: ["Hard Techno", "Industrial"], bio: "Le régional de l'étape : 140 BPM au départ, 150 à l'arrivée." },
+  "Hexane": { tags: ["Hard Techno", "Trance"], bio: "Leads trance sur kicks durs, le set qui fait lever les bras." },
+  "Dalle 9 [Live]": { tags: ["Live Hard Techno", "Industrial"], bio: "Live machines, sans ordinateur. Chaque passage est différent." },
+  "Kilnn": { tags: ["Hard Techno", "Neorave"], bio: "Néo-rave pied au plancher, samples de rave des années 90." },
+  "Ferro Lux B2B Grisou": { tags: ["Hard Techno", "Schranz", "Hardgroove"], members: "Duo récurrent du Haut-Fourneau", bio: "Le B2B le plus attendu de la salle : une heure d'échanges morceau par morceau." },
+  "Scorie": { tags: ["Hard Techno", "Hard Trance"], bio: "Trance dure et euphorique pour l'heure la plus sombre." },
+  "Patine": { tags: ["Hard Techno", "Bouncy Techno"], bio: "Rebonds et basses rondes pour tenir jusqu'au matin." },
+  "Rivet B2B Hexane": { tags: ["Hard Techno", "Industrial", "Trance"], bio: "Retour des deux artistes pour le closing du Haut-Fourneau." },
+  "Pression Basse": { tags: ["Industrial Hardcore", "Crossbreed"], bio: "Le hardcore lent et lourd, pour faire monter la pression." },
+  "Marteau-Pilon": { tags: ["Hardcore", "Frenchcore"], bio: "Frenchcore à la française : kicks distordus et mélodies au violon." },
+  "Vapeur Noire": { tags: ["Industrial Hardcore", "Doomcore"], bio: "Ambiances sombres, kicks qui grincent comme des pistons." },
+  "Disjoncteur": { tags: ["Uptempo", "Hardcore"], bio: "200 BPM et plus. Prévoir de l'eau." },
+  "Gabbro [Live]": { tags: ["Live Hardcore", "Gabber"], bio: "Gabber joué en live avec un MC, à l'ancienne." },
+  "Turbine 404": { tags: ["Terrorcore", "Speedcore"], bio: "Le pic de vitesse de la nuit. Pas pour les cœurs fragiles." },
+  "Faille": { tags: ["Frenchcore", "Hardcore"], bio: "Frenchcore mélodique, refrains repris par toute la Chaudière." },
+  "Crassier": { tags: ["Hardcore", "Early Hardcore"], bio: "Retour aux racines : early hardcore et classiques des raves." },
+  "Marteau-Pilon B2B Disjoncteur": { tags: ["Frenchcore", "Uptempo", "Hardcore"], bio: "Le closing de la Chaudière, à deux, jusqu'à 8 heures." }
+};
+// [night, hall column, name, start, end]; slots past midnight belong to the same night
+const SLOTS = [
+  [0, 0, "Ardoise", "22:00", "23:30"],
+  [0, 0, "Noa Calcine", "23:30", "01:00"],
+  [0, 0, "Silo Vingt", "01:00", "02:30"],
+  [0, 0, "Opale Morne [Live]", "02:30", "04:00"],
+  [0, 0, "Ardoise B2B Silo Vingt", "04:00", "06:00"],
+  [0, 1, "Coulée", "22:00", "23:00"],
+  [0, 1, "Iris Magnésie", "23:00", "00:00"],
+  [0, 1, "Fer Blanc", "00:00", "01:00"],
+  [0, 1, "Sœurs Cobalt", "01:00", "02:00"],
+  [0, 1, "Tréfilerie [Live]", "02:00", "03:00"],
+  [0, 1, "Nox Ferrite", "03:00", "04:00"],
+  [0, 1, "Coulée B2B Fer Blanc", "04:00", "05:00"],
+  [0, 1, "Étincelle", "05:00", "06:00"],
+  [0, 2, "Bourrasque", "22:00", "23:00"],
+  [0, 2, "Clef de 12", "23:00", "00:00"],
+  [0, 2, "Pyrite", "00:00", "01:00"],
+  [0, 2, "Hurleur", "01:00", "02:00"],
+  [0, 2, "Grenaille [Live]", "02:00", "03:00"],
+  [0, 2, "Cendre Mécanique", "03:00", "04:00"],
+  [0, 2, "Pyrite B2B Hurleur", "04:00", "05:00"],
+  [0, 2, "Dernier Poste", "05:00", "06:00"],
+  [1, 0, "Brume Grise", "22:00", "23:30"],
+  [1, 0, "Sœur Acier", "23:30", "01:00"],
+  [1, 0, "Kael Vitriol", "01:00", "02:30"],
+  [1, 0, "Mira Oxalis", "02:30", "04:00"],
+  [1, 0, "Basalte B2B Nadir Fumée", "04:00", "05:30"],
+  [1, 0, "Les Ouvriers du Soir [Live]", "05:30", "07:00"],
+  [1, 0, "Brume Grise B2B Sœur Acier", "07:00", "08:00"],
+  [1, 1, "Tôle Froide", "22:00", "23:00"],
+  [1, 1, "Vexa Rhan", "23:00", "00:00"],
+  [1, 1, "Rivet", "00:00", "01:00"],
+  [1, 1, "Hexane", "01:00", "02:00"],
+  [1, 1, "Dalle 9 [Live]", "02:00", "03:00"],
+  [1, 1, "Kilnn", "03:00", "04:00"],
+  [1, 1, "Ferro Lux B2B Grisou", "04:00", "05:00"],
+  [1, 1, "Scorie", "05:00", "06:00"],
+  [1, 1, "Patine", "06:00", "07:00"],
+  [1, 1, "Rivet B2B Hexane", "07:00", "08:00"],
+  [1, 2, "Pression Basse", "22:00", "23:00"],
+  [1, 2, "Marteau-Pilon", "23:00", "00:00"],
+  [1, 2, "Vapeur Noire", "00:00", "01:00"],
+  [1, 2, "Disjoncteur", "01:00", "02:00"],
+  [1, 2, "Gabbro [Live]", "02:00", "03:00"],
+  [1, 2, "Turbine 404", "03:00", "04:00"],
+  [1, 2, "Faille", "04:00", "05:00"],
+  [1, 2, "Crassier", "05:00", "06:30"],
+  [1, 2, "Marteau-Pilon B2B Disjoncteur", "06:30", "08:00"]
+];
+
+const GRID_START = 22 * 60;         // 22h00 both nights
+const STEP = 15;                    // one grid row = 15 min
+
+const offset = hhmm => { const [h, m] = hhmm.split(":").map(Number); return ((h * 60 + m) - GRID_START + 1440) % 1440; };
+const fmt = hhmm => hhmm.replace(":", "h");
+const slots = SLOTS.map(([day, col, name, start, end], i) => ({ id: i, day, col, name, start, end, s: offset(start), e: offset(end) }));
+const dayEnd = DAYS.map((_, d) => Math.max(...slots.filter(s => s.day === d).map(s => s.e)));
+const SPAN = dayEnd.map(e => e + 30); // each night's grid runs 30 min past its last set
+const nameHTML = name => name.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))
+  .replace(/ B2B /g, " <small>B2B</small> ").replace(/ (\[[^\]]+\])/, " <small>$1</small>");
+
+// --- time source: the device clock, or the simulated time from the footer ---
+let simulated = null;
+const nowDate = () => simulated || new Date();
+const minutesInto = (day, date) => (date - DAYS[day].start) / 60000;
+const liveDay = date => DAYS.findIndex((_, d) => { const m = minutesInto(d, date); return m >= 0 && m < dayEnd[d]; });
+const status = (slot, m) => m >= slot.e ? "past" : m >= slot.s ? "now" : "next";
+function untilText(mins) {
+  mins = Math.max(1, Math.round(mins));
+  const d = Math.floor(mins / 1440), h = Math.floor(mins / 60) % 24, m = mins % 60;
+  if (d) return `${d} j ${h} h`;
+  return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
+}
+
+// --- render both nights once; switching days only shows the other grid ---
+const grids = [document.getElementById("grid0"), document.getElementById("grid1")];
+document.getElementById("heads").innerHTML = STAGES.map(([n, style], c) => `<div class="head" data-col="${c}"><b>${n}</b><span>${style}</span></div>`).join("");
+const slotTimes = s => `${s.start.replace(":", "H")} - ${s.end.replace(":", "H")}`;
+function buildGrid(day) {
+  const frag = document.createDocumentFragment();
+  for (let t = 0; t <= SPAN[day]; t += 60) {
+    const tick = document.createElement("div");
+    tick.className = "tick"; tick.dataset.t = t;
+    const lab = document.createElement("div");
+    lab.className = "hl"; lab.dataset.t = t;
+    lab.textContent = String((22 + t / 60) % 24).padStart(2, "0") + "H";
+    frag.append(tick, lab);
+  }
+  const perCol = [0, 0, 0];
+  slots.filter(s => s.day === day).forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "slot" + (perCol[s.col]++ % 2 ? " alt" : ""); b.dataset.col = s.col; b.dataset.id = s.id;
+    b.style.gridColumn = s.col + 2;
+    b.innerHTML = `<span class="star"><svg class="staricon" viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg></span><span class="badge">EN DIRECT</span><span class="nm">${nameHTML(s.name)}</span><span class="tm">${slotTimes(s)}</span>`;
+    b.setAttribute("aria-label", `${s.name}, ${STAGES[s.col][0]}, ${DAYS[day].label.toLowerCase()}, ${fmt(s.start)} à ${fmt(s.end)}`);
+    b.addEventListener("click", () => openArtist(s));
+    frag.append(b);
+  });
+  const line = document.createElement("div");
+  line.className = "nowline"; line.hidden = true;
+  frag.append(line);
+  grids[day].append(frag);
+}
+
+// The grid starts at `cut` (minutes after 22h00): sets that started before it are folded into the list under the hall names.
+const cutAt = [-1, -1];
+function layout(day, cut) {
+  cutAt[day] = cut;
+  const grid = grids[day], span = SPAN[day] - cut;
+  grid.style.gridTemplateRows = `repeat(${span / STEP}, var(--q))`;
+  grid.querySelectorAll(".tick, .hl").forEach(el => {
+    const t = +el.dataset.t;
+    el.hidden = t < cut;
+    el.style.top = (t - cut) / span * 100 + "%";
+  });
+  grid.querySelectorAll(".slot").forEach(el => {
+    const s = slots[el.dataset.id];
+    el.hidden = s.s < cut;
+    if (!el.hidden) el.style.gridRow = `${(s.s - cut) / STEP + 1} / ${(s.e - cut) / STEP + 1}`;
+  });
+}
+// Fold the running night up to the earliest set still playing or to come in any hall.
+function cutFor(day, m) {
+  const open = slots.filter(s => s.day === day && s.e > m);
+  if (!open.length) return 0;
+  const cut = Math.min(...open.map(s => s.s));
+  return slots.some(s => s.day === day && s.s < cut) ? cut : 0;
+}
+buildGrid(0); layout(0, 0);
+buildGrid(1); layout(1, 0);
+
+const pastEl = document.getElementById("past");
+function renderPast() {
+  const list = slots.filter(s => s.day === selected && s.s < cutAt[selected]);
+  pastEl.hidden = !list.length;
+  if (!list.length) { pastEl.open = false; return; }
+  document.getElementById("pastLabel").textContent = `${list.length} set${list.length > 1 ? "s" : ""} déjà joué${list.length > 1 ? "s" : ""}`;
+  pastEl.querySelectorAll(".past-col").forEach(colEl => {
+    colEl.replaceChildren(...list.filter(s => s.col === +colEl.dataset.col).map(s => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (isFav(s) ? " fav" : ""); b.dataset.col = s.col;
+      b.innerHTML = `<b>${nameHTML(s.name)}</b><span>${slotTimes(s)}</span>`;
+      b.setAttribute("aria-label", `${s.name}, ${STAGES[s.col][0]}, ${fmt(s.start)} à ${fmt(s.end)}, terminé`);
+      b.addEventListener("click", () => openArtist(s));
+      return b;
+    }));
+  });
+}
+
+// --- night switching: steel plates in the header and the band, swipe on the timetable, and the clock picks the night ---
+const dateBtns = [...document.querySelectorAll(".date[data-day]")];
+const HINT_KEY = "laminoir-hint-vu";
+let selected = -1;
+function setDay(d, animate) {
+  if (d === selected) return;
+  const dir = d > selected ? "in-r" : "in-l";
+  selected = d;
+  grids.forEach((g, i) => { g.hidden = i !== d; g.classList.remove("in-l", "in-r"); });
+  if (animate) { void grids[d].offsetWidth; grids[d].classList.add(dir); }
+  dateBtns.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.day === d)));
+  document.getElementById("ttl").textContent = DAYS[d].title;
+  document.getElementById("doors").textContent = `Ouverture des portes : ${DAYS[d].doors}`;
+  renderPast();
+  if (typeof view !== "undefined" && view === "plan") renderPlan();
+}
+function userSetDay(d) {
+  setDay(d, true);
+  document.getElementById("hint").hidden = true;
+  try { localStorage.setItem(HINT_KEY, "1"); } catch (e) {}
+}
+dateBtns.forEach(b => b.addEventListener("click", () => userSetDay(+b.dataset.day)));
+try { if (localStorage.getItem(HINT_KEY)) document.getElementById("hint").hidden = true; } catch (e) {}
+// The thin day band shows once the header with the day switch has scrolled out of view
+const strip = document.getElementById("daystrip");
+strip.querySelectorAll("button").forEach(b => { b.tabIndex = -1; });
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([e]) => {
+    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+    strip.classList.toggle("on", on);
+    strip.querySelectorAll("button").forEach(b => { b.tabIndex = on ? 0 : -1; });
+  }).observe(document.querySelector(".top"));
+}
+(() => {
+  const tt = document.getElementById("tt");
+  let x0 = null, y0 = 0;
+  tt.addEventListener("touchstart", e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  tt.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const d = dx < 0 ? selected + 1 : selected - 1;
+    if (d >= 0 && d < DAYS.length) userSetDay(d);
+  }, { passive: true });
+})();
+// Thursday until Friday noon, Friday afterwards (Saturday included); a running night always wins.
+const defaultDay = date => { const l = liveDay(date); if (l !== -1) return l; const noon = new Date(DAYS[1].start); noon.setHours(12, 0, 0, 0); return date < noon ? 0 : 1; };
+
+// --- favourites, kept on this device only ---
+const FAV_KEY = "laminoir-favoris-v2";
+const favKey = s => `${s.day}:${s.col}:${s.name}`;
+let favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); } catch (e) {}
+const isFav = s => favs.has(favKey(s));
+function toggleFav(s) {
+  const k = favKey(s);
+  if (favs.has(k)) favs.delete(k); else favs.add(k);
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {}
+  render();
+}
+
+// --- live highlighting, folding and countdown ---
+const liveEl = document.getElementById("live");
+let lastLive = null, lastDefault = null;
+function render() {
+  const date = nowDate();
+  if (syncWeek(date) && selected >= 0) document.getElementById("ttl").textContent = DAYS[selected].title;
+  const ld = liveDay(date);
+  // The page follows the clock while it stays open: a night starting, Friday noon or Sunday's reset switches the timetable once;
+  // a night picked by hand stays until the next switch.
+  const def = defaultDay(date);
+  if (lastLive !== null && ld !== lastLive && ld !== -1) setDay(ld, true);
+  else if (lastDefault !== null && def !== lastDefault) setDay(def, true);
+  lastLive = ld;
+  lastDefault = def;
+
+  grids.forEach((grid, day) => {
+    const m = minutesInto(day, date);
+    const cut = day === ld ? cutFor(day, m) : 0;
+    if (cut !== cutAt[day]) layout(day, cut);
+    grid.querySelectorAll(".slot").forEach(el => {
+      const s = slots[el.dataset.id];
+      const st = status(s, m);
+      el.classList.toggle("now", st === "now");
+      el.classList.toggle("past", st === "past");
+      el.classList.toggle("fav", isFav(s));
+      el.querySelector(".tm").textContent = st === "now" ? `Encore ${untilText(s.e - m)}` : slotTimes(s);
+      if (st === "now") el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+    });
+    const line = grid.querySelector(".nowline");
+    line.hidden = !(m >= cut && m < SPAN[day]);
+    if (!line.hidden) line.style.top = ((m - cut) / (SPAN[day] - cut) * 100) + "%";
+  });
+  renderPast();
+  if (view === "plan") renderPlan();
+
+  liveEl.hidden = ld !== -1;
+  if (ld !== -1) { liveEl.dataset.next = ""; liveEl.innerHTML = ""; return; }
+  const next = DAYS.findIndex(d => d.start > date);
+  if (next === -1) {
+    liveEl.innerHTML = `<div class="offhours"><span class="k">C'est fini pour cette semaine</span><b class="countdown" style="font-size:34px">Merci les ravers&nbsp;!</b><span class="k">Rendez-vous jeudi prochain</span></div>`;
+    return;
+  }
+  if (!document.getElementById("countdown") || liveEl.dataset.next !== String(next)) {
+    liveEl.dataset.next = next;
+    liveEl.innerHTML = `<div class="offhours"><span class="k">Ouverture des portes dans</span><b class="countdown" id="countdown" role="timer"></b></div>`;
+  }
+  tickCountdown();
+}
+function tickCountdown() {
+  const el = document.getElementById("countdown");
+  if (!el) return;
+  const date = nowDate();
+  // Sunday 00:00: a new week starts, render() moves the nights and resets the countdown
+  if (new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay()).toDateString() !== weekKey) { render(); return; }
+  if (liveDay(date) !== -1) { render(); return; }
+  const next = DAYS.find(d => d.start > date);
+  if (!next) { render(); return; }
+  const secs = Math.ceil((next.start - date) / 1000);
+  const pad = n => String(n).padStart(2, "0");
+  const d = Math.floor(secs / 86400);
+  el.innerHTML = (d ? `${d}<small>j</small> ` : "") + `${pad(Math.floor(secs / 3600) % 24)}:${pad(Math.floor(secs / 60) % 60)}:${pad(secs % 60)}`;
+}
+
+
+// --- plan: a map of the fictional steelworks, wider than the screen; halls open what plays there, services light up from the legend ---
+const MAP_W = 720, MAP_H = 860;
+const ICON = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${id}"/></svg>`;
+// [label, icon (symbol id or short text), positions in the map's 720 x 860 frame]
+const AMENITIES = [
+  ["Bars", ICON("i-bar"), [[330, 352], [380, 178], [612, 300]]],
+  ["Restauration", ICON("i-food"), [[218, 484], [262, 544]]],
+  ["Toilettes", "WC", [[138, 410], [452, 612], [664, 446]]],
+  ["Points d'eau", ICON("i-water"), [[352, 486], [604, 652]]],
+  ["Vestiaire", ICON("i-hanger"), [[472, 738]]],
+  ["Cashless", ICON("i-card"), [[526, 730]]],
+  ["Secours", ICON("i-aid"), [[428, 762]]],
+  ["Zone chill", ICON("i-chill"), [[300, 678]]],
+  ["Entrée", ICON("i-in"), [[342, 764]]],
+  ["Parking et navettes", "P", [[656, 786]]],
+];
+AMENITIES[9][2].push([470, 818]); // bus stop on the street, drawn with the bus icon below
+const PILLS = [[272, 262], [550, 214], [566, 562]];
+const mapbox = document.getElementById("mapbox"), mapin = document.getElementById("mapin");
+const mapCap = document.getElementById("mapCap"), legendEl = document.getElementById("legend");
+const pos = (x, y) => `left:${(x / MAP_W * 100).toFixed(2)}%;top:${(y / MAP_H * 100).toFixed(2)}%`;
+let amenity = -1;
+function setAmenity(i) {
+  amenity = amenity === i ? -1 : i;
+  mapin.querySelectorAll(".mk").forEach(b => b.classList.toggle("on", +b.dataset.a === amenity));
+  legendEl.querySelectorAll(".amen").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.a === amenity)));
+  mapbox.classList.toggle("filtering", amenity !== -1);
+  if (amenity === -1) { mapCap.textContent = ""; return; }
+  const [label, , pts] = AMENITIES[amenity];
+  mapCap.textContent = pts.length > 1 ? `${label} · ${pts.length} sur le site` : label;
+  // bring the first one into view if it is off screen
+  const b = mapin.querySelector(`.mk[data-a="${amenity}"]`);
+  const x = b.offsetLeft, y = b.offsetTop;
+  if (x < mapbox.scrollLeft + 20 || x > mapbox.scrollLeft + mapbox.clientWidth - 20 || y < mapbox.scrollTop + 20 || y > mapbox.scrollTop + mapbox.clientHeight - 20)
+    mapbox.scrollTo({ left: x - mapbox.clientWidth / 2, top: y - mapbox.clientHeight / 2, behavior: "smooth" });
+}
+(function buildPlan() {
+  const frag = document.createDocumentFragment();
+  AMENITIES.forEach(([label, icon, pts], i) => {
+    pts.forEach(([x, y], k) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mk"; b.dataset.a = i; b.style.cssText = pos(x, y);
+      b.innerHTML = i === 9 && k === 1 ? ICON("i-bus") : icon;
+      b.setAttribute("aria-label", i === 9 && k === 1 ? "Arrêt des navettes" : label);
+      b.addEventListener("click", () => setAmenity(i));
+      frag.append(b);
+    });
+    const c = document.createElement("button");
+    c.type = "button"; c.className = "amen"; c.dataset.a = i; c.setAttribute("aria-pressed", "false");
+    c.innerHTML = `<i aria-hidden="true">${icon}</i><span>${label}</span>`;
+    c.addEventListener("click", () => setAmenity(i));
+    legendEl.append(c);
+  });
+  PILLS.forEach(([x, y], c) => {
+    const p = document.createElement("button");
+    p.type = "button"; p.className = "mpill"; p.dataset.col = c; p.hidden = true; p.style.cssText = pos(x, y);
+    frag.append(p);
+  });
+  mapin.append(frag);
+  mapin.querySelectorAll(".hall").forEach(g => {
+    const c = +g.dataset.col;
+    g.addEventListener("click", () => openStage(c));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openStage(c); } });
+  });
+})();
+
+// Zoom: the map's width is 1x to 3.2x the frame. Buttons step through fixed levels; two fingers pinch freely.
+// Only the map zooms: the page itself keeps its scale (touch-action on the frame, and the pinch handled here).
+const ZOOMS = [1, 1.6, 2.4, 3.2], ZMIN = ZOOMS[0], ZMAX = ZOOMS.at(-1);
+let zoom = 1.6, mapCentred = false;
+const zoomIn = document.getElementById("zoomIn"), zoomOut = document.getElementById("zoomOut");
+// z: new zoom; (fx, fy): point of the map (0-1) to keep under (ax, ay), a point of the frame in px (default: its centre)
+function setZoom(z, fx, fy, ax = mapbox.clientWidth / 2, ay = mapbox.clientHeight / 2) {
+  if (fx === undefined) {
+    fx = (mapbox.scrollLeft + ax) / mapin.offsetWidth;
+    fy = (mapbox.scrollTop + ay) / mapin.offsetHeight;
+  }
+  zoom = Math.max(ZMIN, Math.min(ZMAX, z));
+  mapin.style.width = zoom * 100 + "%";
+  mapin.style.setProperty("--mk", zoom < 1.3 ? "21px" : "28px"); // smaller icons when the whole site is in view
+  mapin.classList.toggle("far", zoom < 1.3);
+  mapbox.scrollLeft = fx * mapin.offsetWidth - ax;
+  mapbox.scrollTop = fy * mapin.offsetHeight - ay;
+  zoomIn.disabled = zoom >= ZMAX - .01;
+  zoomOut.disabled = zoom <= ZMIN + .01;
+}
+zoomIn.addEventListener("click", () => setZoom(ZOOMS.find(z => z > zoom + .05) ?? ZMAX));
+zoomOut.addEventListener("click", () => setZoom([...ZOOMS].reverse().find(z => z < zoom - .05) ?? ZMIN));
+// Pinch with two fingers: the point between the fingers stays under them, and moving both fingers pans
+(() => {
+  let pinch = null;
+  const mid = t => { const r = mapbox.getBoundingClientRect(); return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top]; };
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  mapbox.addEventListener("touchstart", e => {
+    if (e.touches.length !== 2) return;
+    const [mx, my] = mid(e.touches);
+    pinch = { d: dist(e.touches), z: zoom, fx: (mapbox.scrollLeft + mx) / mapin.offsetWidth, fy: (mapbox.scrollTop + my) / mapin.offsetHeight };
+  }, { passive: true });
+  mapbox.addEventListener("touchmove", e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault(); // keep the page from zooming or scrolling
+    const [mx, my] = mid(e.touches);
+    setZoom(pinch.z * dist(e.touches) / pinch.d, pinch.fx, pinch.fy, mx, my);
+  }, { passive: false });
+  const end = e => {
+    if (!pinch || e.touches.length >= 2) return;
+    pinch = null;
+    pinchEnd = Date.now();
+  };
+  // the lifted fingers must not count as a tap on a hall or an icon
+  let pinchEnd = 0;
+  mapbox.addEventListener("click", ev => { if (Date.now() - pinchEnd < 400) { ev.stopPropagation(); ev.preventDefault(); } }, { capture: true });
+  mapbox.addEventListener("touchend", end);
+  mapbox.addEventListener("touchcancel", end);
+  // Safari's own pinch gestures on the frame would zoom the page
+  ["gesturestart", "gesturechange", "gestureend"].forEach(t => mapbox.addEventListener(t, e => e.preventDefault(), { passive: false }));
+})();
+// Ctrl + wheel (trackpad pinch on a computer) zooms the map too
+mapbox.addEventListener("wheel", e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const r = mapbox.getBoundingClientRect();
+  setZoom(zoom * Math.exp(-e.deltaY / 200), undefined, undefined, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+// With a mouse, drag to pan (fingers already scroll the frame); a drag never counts as a tap
+(() => {
+  let drag = null;
+  mapbox.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, l: mapbox.scrollLeft, t: mapbox.scrollTop, moved: false };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true; mapbox.classList.add("dragging");
+    mapbox.scrollLeft = drag.l - dx; mapbox.scrollTop = drag.t - dy;
+  });
+  window.addEventListener("pointerup", () => {
+    if (drag && drag.moved) mapbox.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
+    drag = null; mapbox.classList.remove("dragging");
+  });
+})();
+
+// What a hall has for the night shown: the set playing now, else the next one, else the last one
+function stageState(day, col, m) {
+  const list = slots.filter(s => s.day === day && s.col === col);
+  return { now: list.find(s => m >= s.s && m < s.e), next: list.find(s => s.s > m), last: list.at(-1) };
+}
+function openStage(c) {
+  const st = stageState(selected, c, minutesInto(selected, nowDate()));
+  openArtist(st.now || st.next || st.last);
+}
+function renderPlan() {
+  const date = nowDate(), m = minutesInto(selected, date), live = liveDay(date) === selected;
+  STAGES.forEach((_, c) => {
+    const st = stageState(selected, c, m), on = live && !!st.now;
+    mapin.querySelector(`.hall[data-col="${c}"]`).classList.toggle("live", on);
+    const pill = mapin.querySelector(`.mpill[data-col="${c}"]`);
+    pill.hidden = !on;
+    if (on) {
+      pill.innerHTML = `<span>${st.now.name.replace(/ \[[^\]]+\]/, "").replace(/[&<>]/g, "")}</span>`;
+      pill.onclick = () => openArtist(st.now);
+      pill.setAttribute("aria-label", `${STAGES[c][0]} : ${st.now.name}, encore ${untilText(st.now.e - m)}`);
+    }
+  });
+  // first time the plan is on screen: start zoomed in, centred on the yard
+  if (!mapCentred && mapbox.clientWidth) { mapCentred = true; setZoom(1.6, .5, .45); }
+}
+
+// --- Timetable / Plan switch (#plan opens the plan directly) ---
+const ttEl = document.getElementById("tt"), planEl = document.getElementById("planv");
+const viewBtns = [...document.querySelectorAll(".view")];
+let view = "tt";
+function setView(v) {
+  view = v;
+  ttEl.hidden = v !== "tt"; planEl.hidden = v !== "plan";
+  viewBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  history.replaceState(null, "", v === "plan" ? "#plan" : location.pathname + location.search);
+  if (v === "plan") renderPlan();
+}
+viewBtns.forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+// --- artist sheet ---
+const dlg = document.getElementById("dlg");
+const dlgFav = document.getElementById("dlgFav");
+let dlgSlot = null;
+function syncFavButton() {
+  const on = isFav(dlgSlot);
+  dlgFav.setAttribute("aria-pressed", String(on));
+  dlgFav.innerHTML = '<svg class="staricon" viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>' + (on ? "Dans mes favoris" : "Ajouter aux favoris");
+}
+dlgFav.addEventListener("click", () => { toggleFav(dlgSlot); syncFavButton(); });
+function openArtist(s) {
+  dlgSlot = s;
+  syncFavButton();
+  const info = ARTISTS[s.name] || { tags: [] };
+  const m = minutesInto(s.day, nowDate());
+  const st = status(s, m);
+  document.getElementById("sheet").dataset.col = s.col;
+  document.getElementById("dlgStage").textContent = `${STAGES[s.col][0]} · ${STAGES[s.col][1]} · ${DAYS[s.day].short}`;
+  document.getElementById("dlgName").innerHTML = nameHTML(s.name);
+  const extra = st === "now" ? ` · en direct, encore ${untilText(s.e - m)}` : st === "next" ? ` · dans ${untilText(s.s - m)}` : " · terminé";
+  document.getElementById("dlgWhen").innerHTML = `<b>${fmt(s.start)} – ${fmt(s.end)}</b>` + extra;
+  const ul = document.getElementById("dlgTags");
+  ul.innerHTML = "";
+  info.tags.forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.append(li); });
+  document.getElementById("dlgBio").textContent = info.bio || "";
+  document.getElementById("dlgNote").textContent = info.members || "";
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+// --- time simulation (footer): shows either night as it would look at any hour ---
+const simDay = document.getElementById("simDay");
+const simInput = document.getElementById("simTime");
+const simLabel = document.getElementById("simLabel");
+function setSim() {
+  const v = simInput.value;
+  if (v) {
+    const d = +simDay.value, [h, mn] = v.split(":").map(Number);
+    simulated = new Date(DAYS[d].start);
+    simulated.setHours(h, mn, 0, 0);
+    if (h < 12) simulated.setDate(simulated.getDate() + 1);
+  } else simulated = null;
+  simLabel.textContent = simulated ? `Heure simulée : ${DAYS[+simDay.value].label.toLowerCase()} ${fmt(v)}` : "Tester une autre heure";
+  simLabel.classList.toggle("on", !!simulated);
+  render();
+}
+simInput.addEventListener("input", setSim);
+simDay.addEventListener("change", setSim);
+document.getElementById("simReset").addEventListener("click", () => { simInput.value = ""; setSim(); });
+
+setDay(defaultDay(nowDate()), false);
+if (location.hash === "#plan") setView("plan");
+// ?t=02:20&d=1 opens the page at that simulated hour (handy for screenshots, local copy only)
+const qs = new URLSearchParams(location.search), qt = qs.get("t");
+if (qt && /^\d{1,2}:\d{2}$/.test(qt)) { simDay.value = qs.get("d") === "1" ? "1" : "0"; simInput.value = qt.padStart(5, "0"); setSim(); setDay(+simDay.value, false); }
+render();
+setInterval(render, 20000);
+setInterval(tickCountdown, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+// --- PWA: offline cache + install prompt ---
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      document.getElementById("offline").textContent = "Prêt pour le hors ligne : la timetable reste consultable sans réseau.";
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+}
+const SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Partager"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let deferredPrompt = null;
+const installBtn = document.getElementById("install");
+const howto = document.getElementById("howto");
+if (!isStandalone && isIOS) installBtn.hidden = false;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!isStandalone) installBtn.hidden = false; });
+window.addEventListener("appinstalled", () => { installBtn.hidden = true; deferredPrompt = null; });
+installBtn.addEventListener("click", async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice.catch(() => null);
+    deferredPrompt = null;
+    if (choice && choice.outcome === "accepted") installBtn.hidden = true;
+    return;
+  }
+  document.getElementById("howtoSteps").innerHTML = isIOS
+    ? `<li>Ouvre cette page dans <b>Safari</b>.</li>
+       <li>Touche le bouton <b>Partager</b> ${SHARE_ICON} en bas de l'écran.</li>
+       <li>Fais défiler et choisis <b>Sur l'écran d'accueil</b>.</li>
+       <li>Touche <b>Ajouter</b> en haut à droite.</li>`
+    : `<li>Ouvre le menu du navigateur.</li>
+       <li>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</li>`;
+  howto.showModal();
+});
+howto.addEventListener("click", e => { if (e.target === howto) howto.close(); });
+</script>
+</body>
+</html>
