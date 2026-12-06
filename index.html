@@ -318,6 +318,46 @@ body::after {
 .nowline::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--hot); }
 .slot:focus-visible, .chip:focus-visible, .btn:focus-visible, .past > summary:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
 
+
+/* Weather: one line under the night plates, repeated in the fixed band; a tap opens the hour-by-hour sheet */
+.wi { width: 1.15em; height: 1.15em; flex: none; }
+.wx {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; padding: 4px 10px;
+  font: inherit; font-size: 13px; letter-spacing: .06em; color: var(--ink); background: none; border: 0; border-radius: 3px; cursor: pointer;
+}
+.wx[hidden], .wxs[hidden] { display: none; }
+.wx span, .wxs span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.wx .wi, .wxs .wi { color: #9fc4d6; }
+.wx .tp { font-family: var(--font-x); font-weight: 900; font-size: 19px; line-height: 1; }
+.wx .tp .wi { color: #c9d4dd; }
+.wx .upd { font-size: 11px; color: var(--muted); }
+.wx .upd .wi { width: 12px; height: 12px; color: var(--muted); }
+.wx:focus-visible, .wxs:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.stripmid { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 3px; }
+.stripmid .stripname { flex: none; width: 100%; }
+.wxs {
+  display: flex; gap: 9px; padding: 0; font: inherit; font-size: 11.5px; letter-spacing: .05em; color: var(--ink);
+  background: none; border: 0; cursor: pointer; pointer-events: none;
+}
+.daystrip.on .wxs { pointer-events: auto; }
+.wxs .wi { width: 13px; height: 13px; }
+.wxs b { font-family: var(--font-x); font-weight: 900; font-size: 14px; }
+#wxdlg .sheet { --c: #9fc4d6; --deep: #141b21; }
+.wxnow { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 14px; }
+.wxnow .t { display: flex; align-items: center; gap: 6px; font-family: var(--font-x); font-weight: 900; font-size: 46px; line-height: .9; }
+.wxnow .t .wi { width: 34px; height: 34px; color: #c9d4dd; }
+.wxnow .k { display: grid; gap: 2px; font-size: 14px; letter-spacing: .03em; line-height: 1.2; }
+.wxnow .k small { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.wxnow .k b { font-weight: 600; display: flex; gap: 5px; align-items: center; }
+.wxnow .k .wi { color: #9fc4d6; }
+.wxhours { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--line); text-align: center; font-size: 13px; }
+.wxhours li { display: grid; justify-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.wxhours .h { color: var(--muted); font-size: 12px; }
+.wxhours .wi { width: 22px; height: 22px; color: #c9d4dd; }
+.wxhours .mm { font-size: 11px; color: #9fc4d6; min-height: 1.2em; }
+.wxhours li:first-child .h { color: var(--hot); }
+.wxfoot { font-size: 12px; color: var(--muted); letter-spacing: .04em; line-height: 1.4; }
+
 /* Artist sheet */
 dialog {
   border: 1px solid var(--line); padding: 0; color: var(--ink); background: #110c0a;
@@ -392,7 +432,7 @@ footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); f
 <!-- Outside .wrap, whose z-index would keep it under the opaque notch band (body::after) in the installed app -->
 <nav class="daystrip" id="daystrip" aria-label="Nuits">
   <button class="date" type="button" data-day="0" aria-pressed="true" aria-label="Jeudi"><i></i><span><small>Jeu</small></span><i></i></button>
-  <span class="stripname" aria-hidden="true">Laminoir</span>
+  <div class="stripmid"><span class="stripname" aria-hidden="true">Laminoir</span><button class="wxs" id="wxs" type="button" tabindex="-1" hidden></button></div>
   <button class="date" type="button" data-day="1" aria-pressed="false" aria-label="Vendredi"><i></i><span><small>Ven</small></span><i></i></button>
 </nav>
 
@@ -405,6 +445,7 @@ footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); f
       <button class="date" type="button" data-day="1" aria-pressed="false" aria-label="Vendredi"><i></i><span><small>Ven</small></span><i></i></button>
     </div>
     <div class="place">Friche des Forges · Port-Ferrand · Jeudi et vendredi</div>
+    <button class="wx" id="wx" type="button" hidden></button>
   </header>
 
   <button class="install" id="install" type="button" hidden>
@@ -574,6 +615,17 @@ footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); f
   </form>
 </dialog>
 
+<dialog id="wxdlg" aria-labelledby="wxTitle">
+  <form method="dialog" class="sheet">
+    <div class="stage">Friche des Forges · Port-Ferrand</div>
+    <h2 id="wxTitle" tabindex="-1">Météo</h2>
+    <div class="wxnow" id="wxNow"></div>
+    <ul class="wxhours" id="wxHours"></ul>
+    <p class="wxfoot" id="wxFoot"></p>
+    <div class="actions"><span></span><button class="btn" value="close">Fermer</button></div>
+  </form>
+</dialog>
+
 <dialog id="howto" aria-labelledby="howtoTitle">
   <form method="dialog" class="howto">
     <h2 id="howtoTitle">Installer l'appli</h2>
@@ -594,6 +646,15 @@ footer { display: grid; gap: 10px; justify-items: center; color: var(--muted); f
     <symbol id="i-chill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20C5 11 11 5 20 4c0 9-6 15-15 16z M5 20l9-9"/></symbol>
     <symbol id="i-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h11 M10 8l4 4-4 4 M14 4h6v16h-6"/></symbol>
     <symbol id="i-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16 M7 18v3 M17 18v3"/><circle cx="8" cy="14.5" r=".8" fill="currentColor"/><circle cx="16" cy="14.5" r=".8" fill="currentColor"/></symbol>
+    <symbol id="w-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+    <symbol id="w-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
+    <symbol id="w-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.4A3.3 3.3 0 0 0 7 18z"/></symbol>
+    <symbol id="w-rain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10.5a3.6 3.6 0 0 0 .4-7.2 5.6 5.6 0 0 0-10.8 1.3A3 3 0 0 0 7 14z M8 17l-1 3 M12.5 17l-1 3 M17 17l-1 3"/></symbol>
+    <symbol id="w-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10.5a3.6 3.6 0 0 0 .4-7.2 5.6 5.6 0 0 0-10.8 1.3A3 3 0 0 0 7 14z M8 18h.01 M12 20h.01 M16 18h.01"/></symbol>
+    <symbol id="w-fog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16 M6 13h12 M4 17h16"/></symbol>
+    <symbol id="w-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3c3.2 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.8-6.4 6-11z"/></symbol>
+    <symbol id="w-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3 M3 14h15a3 3 0 1 1-3 3 M3 19h7"/></symbol>
+    <symbol id="w-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.5 4.5L20 16 M20 20v-4h-4"/></symbol>
     <path id="star" d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9Z"/>
   </defs>
 </svg>
@@ -904,6 +965,7 @@ function render() {
   else if (lastDefault !== null && def !== lastDefault) setDay(def, true);
   lastLive = ld;
   lastDefault = def;
+  renderWeather();
 
   grids.forEach((grid, day) => {
     const m = minutesInto(day, date);
@@ -1186,6 +1248,116 @@ function setSim() {
 simInput.addEventListener("input", setSim);
 simDay.addEventListener("change", setSim);
 document.getElementById("simReset").addEventListener("click", () => { simInput.value = ""; setSim(); });
+
+
+// --- weather: a small JSON written every few minutes by our own server (MET Norway data, one request per festival, not per visitor) ---
+// Format: { updated: ISO, source: "MET Norway", hours: [{ t: ISO, temp: °C, icon: sun|moon|cloud|rain|snow|fog, mm, pop?: % chance of rain (optional, depends on the source), wind: km/h, gust?: km/h, dir: ° }] }
+// Empty URL, or a simulated hour: made-up data around the shown time, as LAMINOIR is fictional.
+var WX_URL = "";
+var WX_KEY = "laminoir-meteo";
+var WX_EVERY = 15 * 60000;     // ask the server again after 15 min
+var WX_STALE = 6 * 3600000;    // older than 6 h: hide rather than show an outdated forecast
+var wxData = null, wxFetched = 0;
+const wxIcon = (n, cls = "") => `<svg class="wi ${cls}" aria-hidden="true"><use href="#w-${n}"/></svg>`;
+const wxHour = d => `${String(d.getHours()).padStart(2, "0")}h`;
+const wxTime = d => `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
+const wxNum = (x, dec = 0) => x.toFixed(dec).replace(".", ",").replace(/^-0$/, "0");
+const WX_DIRS = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"];
+const wxDir = deg => WX_DIRS[Math.round(deg / 45) % 8];
+// Made-up but believable forecast for the fictional site: the same hour always gives the same values,
+// each night gets its own weather (clear and cold, overcast, showers or a rainy spell) and it changes from week to week.
+function wxRand(seed) {   // mulberry32: small, well-mixed, same numbers for the same seed
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function wxNight(night) {
+  const r = wxRand(night.getFullYear() * 400 + night.getMonth() * 32 + night.getDate());
+  const kind = ["clear", "cloud", "showers", "rain"][Math.floor(r() * 4)];
+  const month = night.getMonth(), season = [3, 4, 7, 10, 14, 18, 20, 20, 16, 12, 7, 4][month];
+  return { kind, warm: season + (r() * 4 - 2) + (kind === "clear" ? -1.5 : 1), wind: 8 + r() * 22 + (kind === "rain" ? 8 : 0),
+    dir: [200, 230, 250, 270, 290, 320, 40][Math.floor(r() * 7)], wetFrom: 1 + Math.floor(r() * 5), wetLen: 1 + Math.floor(r() * 3), seed: r() * 1e6 };
+}
+function wxDemo(date) {
+  const base = new Date(date); base.setMinutes(0, 0, 0);
+  const hours = [];
+  for (let k = 0; k < 8; k++) {
+    const t = new Date(base.getTime() + k * 3600000), h = t.getHours();
+    const night = new Date(t); if (h < 12) night.setDate(night.getDate() - 1); night.setHours(0, 0, 0, 0);
+    const n = wxNight(night), r = wxRand(Math.floor(n.seed) + h * 97);
+    const temp = n.warm + 3.2 * Math.cos((h - 15) / 24 * 2 * Math.PI) + (r() - .5) * .8;   // warmest at 15h, coldest before dawn
+    const step = (h + 24 - 22) % 24;                      // hours since doors open
+    const inSpell = step >= n.wetFrom && step < n.wetFrom + n.wetLen;
+    let mm = 0;
+    if (n.kind === "rain" && (inSpell || r() < .35)) mm = .4 + r() * 2.2;
+    else if (n.kind === "showers" && (inSpell && r() < .8)) mm = .2 + r() * 1.3;
+    mm = Math.round(mm * 10) / 10;
+    const dark = h >= 18 || h < 8;
+    const icon = mm ? (temp < 1 ? "snow" : "rain") : n.kind === "clear" ? (dark ? "moon" : "sun") : "cloud";
+    const wind = Math.max(4, Math.round(n.wind + (r() - .5) * 8 + (mm ? 4 : 0)));
+    hours.push({ t: t.toISOString(), temp: Math.round(temp * 10) / 10, icon, mm, wind, gust: Math.round(wind * (1.5 + r() * .5)), dir: Math.round(n.dir + (r() - .5) * 30 + 360) % 360 });
+  }
+  // the server refreshes about every 30 min: last update at hh:12 or hh:42
+  const up = new Date(date); up.setSeconds(0, 0);
+  const m = up.getMinutes(); up.setMinutes(m >= 42 ? 42 : m >= 12 ? 12 : -18);
+  return { updated: up.toISOString(), source: "", hours };
+}
+function wxLoad() {
+  if (!WX_URL) return;
+  try { const c = JSON.parse(localStorage.getItem(WX_KEY)); if (c && c.hours) wxData = c; } catch (e) {}
+  if (Date.now() - wxFetched < WX_EVERY || !navigator.onLine) return;
+  wxFetched = Date.now();
+  fetch(WX_URL, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !Array.isArray(d.hours)) return;
+    wxData = d;
+    try { localStorage.setItem(WX_KEY, JSON.stringify(d)); } catch (e) {}
+    renderWeather();
+  }).catch(() => {});
+}
+const wxEls = { line: document.getElementById("wx"), strip: document.getElementById("wxs"), dlg: document.getElementById("wxdlg") };
+function wxState(date) {
+  const data = simulated || !WX_URL ? wxDemo(date) : wxData;
+  if (!data || date - new Date(data.updated) > WX_STALE) return null;
+  const hours = data.hours.map(h => ({ ...h, d: new Date(h.t) })).filter(h => h.d.getTime() + 3600000 > date);
+  if (!hours.length) return null;
+  const now = hours[0], next = hours.slice(0, 6);
+  const wet = next.findIndex(h => h.mm >= 0.1);
+  const rain = wet === 0 ? { long: "Pluie en cours", short: "pluie en cours" }
+    : wet > 0 ? { long: `Pluie dès ${wxHour(next[wet].d)}`, short: `pluie ${wxHour(next[wet].d)}` }
+    : { long: `Pas de pluie d'ici ${wxHour(new Date(next[next.length - 1].d.getTime() + 3600000))}`, short: "pas de pluie" };
+  return { data, now, next, wet, rain, updated: new Date(data.updated) };
+}
+function renderWeather() {
+  wxLoad();
+  const st = wxState(nowDate());
+  wxEls.line.hidden = wxEls.strip.hidden = !st;
+  if (!st) { if (wxEls.dlg.open) wxEls.dlg.close(); return; }
+  const { now, rain, updated } = st, upd = wxTime(updated);
+  const label = `Météo : ${Math.round(now.temp)} degrés, ${rain.long.toLowerCase()}, vent ${Math.round(now.wind)} km/h, mise à jour à ${upd}. Voir le détail`;
+  wxEls.line.setAttribute("aria-label", label);
+  wxEls.strip.setAttribute("aria-label", label);
+  wxEls.line.innerHTML = `<span class="tp">${wxIcon(now.icon)}${Math.round(now.temp)}°</span><span>${wxIcon("drop")}${rain.long}</span><span>${wxIcon("wind")}${Math.round(now.wind)} km/h</span><span class="upd">${wxIcon("sync")}${upd}</span>`;
+  wxEls.strip.innerHTML = `<span><b>${Math.round(now.temp)}°</b></span><span>${wxIcon("drop")}${rain.short}</span><span>${wxIcon("wind")}${Math.round(now.wind)} km/h</span>`;
+  if (wxEls.dlg.open) fillWeather(st);
+}
+function fillWeather(st) {
+  const { now, next, wet, rain, updated, data } = st;
+  const rainLine = wet === -1 ? "" : `${wxNum(next[wet].mm, 1)} mm dans l'heure` + (next[wet].pop != null ? ` · ${Math.round(next[wet].pop)} %` : "");
+  document.getElementById("wxNow").innerHTML =
+    `<div class="t">${wxIcon(now.icon)}${Math.round(now.temp)}°</div>
+     <div class="k"><small>Pluie</small><b>${wxIcon("drop")}${rain.long.replace(/^Pluie /, "")}</b><span>${rainLine}</span></div>
+     <div class="k"><small>Vent</small><b>${wxIcon("wind")}${Math.round(now.wind)} km/h</b><span>${wxDir(now.dir)}${now.gust != null ? ` · rafales ${Math.round(now.gust)}` : ""}</span></div>`;
+  document.getElementById("wxHours").innerHTML = next.map(h =>
+    `<li><span class="h">${wxHour(h.d)}</span>${wxIcon(h.icon)}<span>${Math.round(h.temp)}°</span><span class="mm">${h.mm >= 0.1 ? wxNum(h.mm, 1) + " mm" : ""}</span></li>`).join("");
+  document.getElementById("wxFoot").textContent = `Mise à jour à ${wxTime(updated)} · ` +
+    (data.source ? `Prévisions ${data.source} (CC BY 4.0), consultables hors ligne une fois chargées.` : "Données d'exemple pour cette démo.");
+}
+[wxEls.line, wxEls.strip].forEach(b => b.addEventListener("click", () => {
+  const st = wxState(nowDate());
+  if (!st) return;
+  fillWeather(st);
+  wxEls.dlg.showModal();
+  document.getElementById("wxTitle").focus();
+}));
+wxEls.dlg.addEventListener("click", e => { if (e.target === wxEls.dlg) wxEls.dlg.close(); });
 
 setDay(defaultDay(nowDate()), false);
 if (location.hash === "#plan") setView("plan");
